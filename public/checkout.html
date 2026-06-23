@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout — Orakzai Garments</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <div data-slot-header data-active="checkout"></div>
+
+  <main>
+    <div class="page-header">
+      <div class="wrap">
+        <div class="breadcrumb">Home / Bag / Checkout</div>
+        <h1>Checkout</h1>
+        <p>Cash on delivery is available across Hangu and nearby areas.</p>
+      </div>
+    </div>
+
+    <section class="section" id="checkout-section">
+      <div class="wrap checkout-grid">
+        <div class="form-card">
+          <div class="error-banner" data-error></div>
+          <form id="checkout-form" novalidate>
+            <div class="form-row">
+              <label for="name">Full name</label>
+              <input type="text" id="name" name="name" required autocomplete="name" />
+            </div>
+            <div class="two-col">
+              <div class="form-row">
+                <label for="phone">Phone number</label>
+                <input type="tel" id="phone" name="phone" required autocomplete="tel" placeholder="03XX-XXXXXXX" />
+              </div>
+              <div class="form-row">
+                <label for="city">City</label>
+                <input type="text" id="city" name="city" value="Hangu" autocomplete="address-level2" />
+              </div>
+            </div>
+            <div class="form-row">
+              <label for="address">Delivery address</label>
+              <textarea id="address" name="address" rows="3" required autocomplete="street-address" placeholder="House #, street, area, Sangher, Hangu"></textarea>
+            </div>
+            <div class="form-row">
+              <label for="notes">Order notes (optional)</label>
+              <textarea id="notes" name="notes" rows="2" placeholder="Anything we should know about your order or delivery"></textarea>
+            </div>
+
+            <div class="form-row">
+              <label>Payment method</label>
+              <div class="pay-options">
+                <label class="pay-option">
+                  <input type="radio" name="paymentMethod" value="cod" checked />
+                  <div>
+                    <strong>Cash on Delivery</strong>
+                    <div style="font-family:var(--font-mono); font-size:0.78rem; opacity:0.6;">Pay when your order arrives</div>
+                  </div>
+                </label>
+                <label class="pay-option">
+                  <input type="radio" name="paymentMethod" value="bank" />
+                  <div>
+                    <strong>Bank Transfer</strong>
+                    <div style="font-family:var(--font-mono); font-size:0.78rem; opacity:0.6;">We'll share account details after you order</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top:8px;" data-submit-btn>
+              Place Order
+            </button>
+          </form>
+        </div>
+
+        <div class="summary-card">
+          <h3 style="font-family:var(--font-display); font-size:1.1rem; margin:0 0 16px;">Order Summary</h3>
+          <div data-summary-lines></div>
+          <div class="summary-total">
+            <span>Total</span>
+            <span data-summary-total>Rs 0</span>
+          </div>
+          <p style="font-family:var(--font-mono); font-size:0.74rem; opacity:0.55; margin-top:14px;">
+            Delivery within Hangu typically takes 1–3 days. We'll confirm your order by phone.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="confirmation-section" style="display:none;">
+      <div class="wrap">
+        <div class="confirmation-card">
+          <div class="stamp">🎉</div>
+          <h1 style="font-family:var(--font-display); font-size:1.8rem; margin:0;">Order placed!</h1>
+          <p style="opacity:0.8; margin-top:10px;">Thanks for shopping Orakzai Garments. We'll call you shortly to confirm delivery details.</p>
+          <div class="confirmation-ref" data-order-ref>OG-XXXX</div>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <a href="/shop.html?category=all" class="btn btn-dark-outline">Keep Shopping</a>
+            <a href="/track.html" class="btn btn-primary">Track This Order</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-slot-drawer></div>
+  <div data-slot-footer></div>
+
+  <script src="/js/cart.js"></script>
+  <script src="/js/partials.js"></script>
+  <script>
+    function renderSummary() {
+      const cart = getCart();
+      const linesEl = document.querySelector("[data-summary-lines]");
+      const totalEl = document.querySelector("[data-summary-total]");
+
+      if (cart.length === 0) {
+        linesEl.innerHTML = `<p style="font-size:0.9rem; opacity:0.6;">Your bag is empty. <a href="/shop.html?category=all" style="text-decoration:underline;">Go shopping →</a></p>`;
+        totalEl.textContent = formatPKR(0);
+        document.querySelector("[data-submit-btn]").disabled = true;
+        return;
+      }
+
+      linesEl.innerHTML = cart
+        .map(
+          (l) => `
+        <div class="summary-line">
+          <span>${l.name} ${l.size ? `(${l.size})` : ""} &times; ${l.quantity}</span>
+          <span>${formatPKR(l.price * l.quantity)}</span>
+        </div>
+      `
+        )
+        .join("");
+      totalEl.textContent = formatPKR(cartTotal());
+    }
+
+    function showError(message) {
+      const el = document.querySelector("[data-error]");
+      el.textContent = message;
+      el.classList.add("show");
+    }
+    function hideError() {
+      document.querySelector("[data-error]").classList.remove("show");
+    }
+
+    document.getElementById("checkout-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      const cart = getCart();
+      if (cart.length === 0) {
+        showError("Your bag is empty. Add something before checking out.");
+        return;
+      }
+
+      const form = e.target;
+      const submitBtn = document.querySelector("[data-submit-btn]");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Placing order…";
+
+      const payload = {
+        customer: {
+          name: form.name.value.trim(),
+          phone: form.phone.value.trim(),
+          city: form.city.value.trim() || "Hangu",
+          address: form.address.value.trim(),
+          notes: form.notes.value.trim(),
+        },
+        paymentMethod: form.paymentMethod.value,
+        items: cart.map((l) => ({
+          productId: l.productId,
+          quantity: l.quantity,
+          size: l.size,
+          color: l.color,
+        })),
+      };
+
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || "Something went wrong placing your order.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Place Order";
+          return;
+        }
+
+        localStorage.removeItem("orakzai_cart_v1");
+        document.getElementById("checkout-section").style.display = "none";
+        const confirmation = document.getElementById("confirmation-section");
+        confirmation.style.display = "block";
+        document.querySelector("[data-order-ref]").textContent = data.order.ref;
+        updateCartBadge();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch (err) {
+        showError("We couldn't reach the server. Check your connection and try again.");
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Place Order";
+      }
+    });
+
+    renderSummary();
+  </script>
+</body>
+</html>

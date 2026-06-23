@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orakzai Garments — Trendy Clothes &amp; Cosmetics, Hangu</title>
+  <meta name="description" content="Orakzai Garments — trendy clothes and cosmetics for girls. Based in Sangher, Hangu. Shop kurtis, co-ords, lipsticks, and more." />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <div data-slot-header data-active="home"></div>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-blob"></div>
+      <div class="hero-inner">
+        <div>
+          <span class="hero-eyebrow">Sangher, Hangu &middot; New drop is live</span>
+          <h1>Dress loud.<br>Glow <em>louder.</em></h1>
+          <p class="lede">Orakzai Garments is your local stop for trend-right clothes and cosmetics — picked for girls who don't wait for permission to stand out.</p>
+          <div class="hero-ctas">
+            <a href="/shop.html?category=clothes" class="btn btn-primary">Shop Clothes</a>
+            <a href="/shop.html?category=cosmetics" class="btn btn-outline">Shop Cosmetics</a>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-tag-badge">
+            <span class="hole"></span>
+            <span class="big">12</span>
+            <span class="small">New Styles<br>This Week</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-strip">
+        <div class="hero-strip-inner">
+          <span>★ Free pickup in Sangher, Hangu</span>
+          <span>★ Cash on delivery available</span>
+          <span>★ New arrivals every week</span>
+          <span>★ Clothes &amp; cosmetics, one cart</span>
+          <span>★ Free pickup in Sangher, Hangu</span>
+          <span>★ Cash on delivery available</span>
+          <span>★ New arrivals every week</span>
+          <span>★ Clothes &amp; cosmetics, one cart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORY CALLOUT -->
+    <section class="section section-tight">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag eyebrow-tag">DEPT / 01–02</span>
+            <h2>Shop by department</h2>
+          </div>
+        </div>
+        <div class="product-grid" style="grid-template-columns: 1fr 1fr; gap: 22px;">
+          <a href="/shop.html?category=clothes" style="display:block; position:relative; border-radius:20px; overflow:hidden; border:2px solid var(--ink); min-height:220px; background: linear-gradient(120deg, var(--violet), var(--ink)); color:white; padding:28px;">
+            <span class="tag" style="margin-bottom:14px;">CAT / CLOTHES</span>
+            <h3 style="font-family:var(--font-display); font-size:1.6rem; margin:14px 0 0;">Kurtis, co-ords<br>&amp; everyday staples</h3>
+          </a>
+          <a href="/shop.html?category=cosmetics" style="display:block; position:relative; border-radius:20px; overflow:hidden; border:2px solid var(--ink); min-height:220px; background: linear-gradient(120deg, var(--pink), var(--yellow)); color:var(--ink); padding:28px;">
+            <span class="tag" style="margin-bottom:14px;">CAT / COSMETICS</span>
+            <h3 style="font-family:var(--font-display); font-size:1.6rem; margin:14px 0 0;">Lips, face &amp; brow<br>essentials</h3>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- BESTSELLERS -->
+    <section class="section section-tight">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag eyebrow-tag">PICKS / THIS WEEK</span>
+            <h2>Bestsellers right now</h2>
+          </div>
+          <a href="/shop.html?category=all" class="section-link">View all products →</a>
+        </div>
+        <div class="product-grid" data-bestsellers>
+          <div class="empty-state">Loading products…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT SPLIT -->
+    <section class="section">
+      <div class="wrap split">
+        <div class="split-visual">
+          <div class="tape">Orakzai Garments &middot; Sangher &middot; Hangu</div>
+          <div class="center-mark">OG</div>
+        </div>
+        <div>
+          <span class="tag eyebrow-tag">OUR STORY</span>
+          <h2 style="font-family:var(--font-display); font-size:clamp(1.6rem,3vw,2.2rem); margin:14px 0 0;">Built in Sangher, worn everywhere</h2>
+          <p style="max-width:480px; margin-top:14px; opacity:0.85;">Orakzai Garments started as a small shop on the streets of Sangher, Hangu, with one idea: girls in our area deserve the same trend-forward clothes and cosmetics you'd find anywhere else — without the wait or the markup.</p>
+          <ul class="about-list">
+            <li><span class="mark">✓</span> Hand-picked styles, restocked weekly</li>
+            <li><span class="mark">✓</span> Cash on delivery across Hangu &amp; nearby areas</li>
+            <li><span class="mark">✓</span> Real support if a size or shade isn't right</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEWSLETTER / VISIT BANNER -->
+    <section class="section section-tight" id="contact">
+      <div class="wrap">
+        <div class="banner">
+          <div>
+            <h3>Closer than you think.</h3>
+            <p>Visit us in Sangher, Hangu — or order online and we'll get it to your door.</p>
+          </div>
+          <a href="/shop.html?category=all" class="btn" style="background:var(--yellow); color:var(--ink);">Start Shopping</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-slot-drawer></div>
+  <div data-slot-footer></div>
+
+  <script src="/js/cart.js"></script>
+  <script src="/js/partials.js"></script>
+  <script>
+    async function loadBestsellers() {
+      const grid = document.querySelector("[data-bestsellers]");
+      try {
+        const res = await fetch("/api/products");
+        const { products } = await res.json();
+        const picks = products.filter((p) => p.badge === "Bestseller").concat(products).slice(0, 4);
+        const unique = [...new Map(picks.map((p) => [p.id, p])).values()].slice(0, 4);
+
+        if (unique.length === 0) {
+          grid.innerHTML = `<div class="empty-state">No products yet. Check back soon.</div>`;
+          return;
+        }
+
+        grid.innerHTML = unique.map(renderProductCard).join("");
+        bindQuickAdd(grid);
+      } catch (err) {
+        grid.innerHTML = `<div class="empty-state">Couldn't load products. Refresh to try again.</div>`;
+      }
+    }
+
+    function renderProductCard(p) {
+      const compare = p.compareAtPrice
+        ? `<span class="price-compare">${formatPKR(p.compareAtPrice)}</span>`
+        : "";
+      const badge = p.badge ? `<span class="product-badge">${p.badge}</span>` : "";
+      const low = p.stock > 0 && p.stock <= 5 ? `<div class="stock-low">Only ${p.stock} left</div>` : "";
+      return `
+        <div class="product-card">
+          <a href="/product.html?id=${p.id}" class="product-media" style="position:relative; display:block;">
+            ${badge}
+            <img src="${p.image}" alt="${p.name}" loading="lazy" />
+            <button class="product-quickadd" data-quickadd="${p.id}" aria-label="Quick add ${p.name}">+</button>
+          </a>
+          <div class="product-info">
+            <span class="product-sub">${p.subcategory || p.category}</span>
+            <a href="/product.html?id=${p.id}" class="product-name">${p.name}</a>
+            <div class="product-price-row">
+              <span class="price">${formatPKR(p.price)}</span>
+              ${compare}
+            </div>
+            ${low}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindQuickAdd(scope) {
+      scope.querySelectorAll("[data-quickadd]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const id = btn.dataset.quickadd;
+          const res = await fetch(`/api/products/${id}`);
+          const { product } = await res.json();
+          if (product) addToCart(product, 1, null, null);
+        });
+      });
+    }
+
+    loadBestsellers();
+  </script>
+</body>
+</html>

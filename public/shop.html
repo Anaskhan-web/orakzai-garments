@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop All — Orakzai Garments</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <div data-slot-header data-active="shop"></div>
+
+  <main>
+    <div class="page-header">
+      <div class="wrap">
+        <div class="breadcrumb">Home / Shop</div>
+        <h1 id="page-title">Shop All</h1>
+        <p id="page-desc">Trend-right clothes and cosmetics, picked weekly.</p>
+      </div>
+    </div>
+
+    <section class="section section-tight">
+      <div class="wrap">
+        <div class="cat-filters" data-filters>
+          <button class="cat-pill" data-cat="all">All</button>
+          <button class="cat-pill" data-cat="clothes">Clothes</button>
+          <button class="cat-pill" data-cat="cosmetics">Cosmetics</button>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; margin-bottom:20px;">
+          <select id="sort-select" style="font-family:var(--font-mono); font-size:0.82rem; border:2px solid var(--ink); border-radius:8px; padding:8px 12px; background:white;">
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+          </select>
+        </div>
+
+        <div class="product-grid" data-product-grid>
+          <div class="empty-state">Loading products…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-slot-drawer></div>
+  <div data-slot-footer></div>
+
+  <script src="/js/cart.js"></script>
+  <script src="/js/partials.js"></script>
+  <script>
+    function getQueryParam(name) {
+      return new URLSearchParams(window.location.search).get(name);
+    }
+
+    function renderProductCard(p) {
+      const compare = p.compareAtPrice
+        ? `<span class="price-compare">${formatPKR(p.compareAtPrice)}</span>`
+        : "";
+      const badge = p.badge ? `<span class="product-badge">${p.badge}</span>` : "";
+      const low = p.stock > 0 && p.stock <= 5 ? `<div class="stock-low">Only ${p.stock} left</div>` : "";
+      const out = p.stock <= 0 ? `<div class="stock-low">Out of stock</div>` : "";
+      return `
+        <div class="product-card">
+          <a href="/product.html?id=${p.id}" class="product-media" style="position:relative; display:block;">
+            ${badge}
+            <img src="${p.image}" alt="${p.name}" loading="lazy" />
+            ${p.stock > 0 ? `<button class="product-quickadd" data-quickadd="${p.id}" aria-label="Quick add ${p.name}">+</button>` : ""}
+          </a>
+          <div class="product-info">
+            <span class="product-sub">${p.subcategory || p.category}</span>
+            <a href="/product.html?id=${p.id}" class="product-name">${p.name}</a>
+            <div class="product-price-row">
+              <span class="price">${formatPKR(p.price)}</span>
+              ${compare}
+            </div>
+            ${low}${out}
+          </div>
+        </div>
+      `;
+    }
+
+    function bindQuickAdd(scope) {
+      scope.querySelectorAll("[data-quickadd]").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const id = btn.dataset.quickadd;
+          const res = await fetch(`/api/products/${id}`);
+          const { product } = await res.json();
+          if (product) addToCart(product, 1, null, null);
+        });
+      });
+    }
+
+    let currentCategory = getQueryParam("category") || "all";
+    let currentSort = "newest";
+
+    function setActivePill() {
+      document.querySelectorAll("[data-cat]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cat === currentCategory);
+      });
+      const titleMap = { all: "Shop All", clothes: "Clothes", cosmetics: "Cosmetics" };
+      const descMap = {
+        all: "Trend-right clothes and cosmetics, picked weekly.",
+        clothes: "Kurtis, co-ords, dresses, and everyday staples.",
+        cosmetics: "Lips, face, eyes, and brow essentials.",
+      };
+      document.getElementById("page-title").textContent = titleMap[currentCategory] || "Shop All";
+      document.getElementById("page-desc").textContent = descMap[currentCategory] || "";
+    }
+
+    async function loadProducts() {
+      const grid = document.querySelector("[data-product-grid]");
+      grid.innerHTML = `<div class="empty-state">Loading products…</div>`;
+      try {
+        const params = new URLSearchParams();
+        if (currentCategory !== "all") params.set("category", currentCategory);
+        params.set("sort", currentSort);
+        const res = await fetch(`/api/products?${params.toString()}`);
+        const { products } = await res.json();
+
+        if (products.length === 0) {
+          grid.innerHTML = `<div class="empty-state">Nothing here yet. New stock is on its way — check back soon.</div>`;
+          return;
+        }
+        grid.innerHTML = products.map(renderProductCard).join("");
+        bindQuickAdd(grid);
+      } catch (err) {
+        grid.innerHTML = `<div class="empty-state">Couldn't load products. Refresh to try again.</div>`;
+      }
+    }
+
+    document.querySelectorAll("[data-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentCategory = btn.dataset.cat;
+        setActivePill();
+        loadProducts();
+        const url = new URL(window.location);
+        url.searchParams.set("category", currentCategory);
+        window.history.replaceState({}, "", url);
+      });
+    });
+
+    document.getElementById("sort-select").addEventListener("change", (e) => {
+      currentSort = e.target.value;
+      loadProducts();
+    });
+
+    setActivePill();
+    loadProducts();
+  </script>
+</body>
+</html>

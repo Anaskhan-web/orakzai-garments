@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Orakzai Garments</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .admin-shell { display: flex; min-height: 100vh; }
+    .admin-sidebar {
+      width: 220px; flex-shrink: 0; background: var(--ink); color: var(--cream);
+      padding: 24px 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+    }
+    .admin-sidebar .logo { padding: 0 24px 24px; font-size: 1.2rem; border-bottom: 1px solid rgba(255,255,255,0.15); margin-bottom: 16px; }
+    .admin-nav-link {
+      padding: 12px 24px; font-weight: 600; font-size: 0.92rem; opacity: 0.7; cursor: pointer; border-left: 3px solid transparent;
+    }
+    .admin-nav-link:hover { opacity: 1; }
+    .admin-nav-link.active { opacity: 1; background: rgba(255,255,255,0.06); border-left-color: var(--pink); }
+    .admin-nav-link.logout { margin-top: auto; }
+    .admin-main { flex: 1; padding: 36px 40px; max-width: 1100px; }
+    .admin-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+    .admin-head h1 { font-family: var(--font-display); font-size: 1.7rem; margin: 0; }
+    .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: white; border: 2px solid var(--ink); border-radius: 14px; padding: 18px; }
+    .stat-card .label { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; opacity: 0.55; letter-spacing: 0.06em; }
+    .stat-card .value { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; margin-top: 6px; }
+    table.admin-table { width: 100%; border-collapse: collapse; background: white; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; }
+    table.admin-table th, table.admin-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+    table.admin-table th { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.55; background: var(--pink-soft); }
+    table.admin-table tr:last-child td { border-bottom: none; }
+    table.admin-table img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; border: 1.5px solid var(--ink); }
+    .row-actions { display: flex; gap: 8px; }
+    .row-actions button { background: none; border: 1.5px solid var(--ink); border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 600; }
+    .row-actions button:hover { background: var(--ink); color: var(--cream); }
+    .row-actions button.danger:hover { background: #c0392b; border-color: #c0392b; color: white; }
+    .status-select { font-family: var(--font-mono); font-size: 0.78rem; border: 1.5px solid var(--ink); border-radius: 8px; padding: 5px 8px; background: white; }
+    .modal-form-overlay { position: fixed; inset: 0; background: rgba(26,26,46,0.55); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-form-overlay.open { display: flex; }
+    .modal-form-card { background: var(--cream); border: 2px solid var(--ink); border-radius: 18px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; position: relative; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .table-scroll { overflow-x: auto; }
+    @media (max-width: 900px) {
+      .admin-shell { flex-direction: column; }
+      .admin-sidebar { width: 100%; height: auto; flex-direction: row; overflow-x: auto; position: static; }
+      .admin-sidebar .logo { display: none; }
+      .admin-nav-link.logout { margin-top: 0; }
+      .stat-row { grid-template-columns: repeat(2, 1fr); }
+      .admin-main { padding: 24px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="admin-shell">
+    <aside class="admin-sidebar">
+      <div class="logo">Orakzai<span class="dot">.</span></div>
+      <div class="admin-nav-link active" data-tab="overview">Overview</div>
+      <div class="admin-nav-link" data-tab="products">Products</div>
+      <div class="admin-nav-link" data-tab="orders">Orders</div>
+      <div class="admin-nav-link logout" id="logout-btn">Log Out</div>
+    </aside>
+
+    <main class="admin-main">
+      <!-- OVERVIEW -->
+      <section class="tab-panel active" data-panel="overview">
+        <div class="admin-head">
+          <h1>Overview</h1>
+          <span style="font-family:var(--font-mono); font-size:0.78rem; opacity:0.55;" id="welcome-msg"></span>
+        </div>
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="label">Total Products</div>
+            <div class="value" id="stat-products">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Total Orders</div>
+            <div class="value" id="stat-orders">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Pending Orders</div>
+            <div class="value" id="stat-pending">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Revenue (placed)</div>
+            <div class="value" id="stat-revenue">—</div>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead><tr><th>Recent Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+            <tbody id="recent-orders-body"><tr><td colspan="4">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PRODUCTS -->
+      <section class="tab-panel" data-panel="products">
+        <div class="admin-head">
+          <h1>Products</h1>
+          <button class="btn btn-primary btn-sm" id="add-product-btn">+ Add Product</button>
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="products-body"><tr><td colspan="6">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ORDERS -->
+      <section class="tab-panel" data-panel="orders">
+        <div class="admin-head">
+          <h1>Orders</h1>
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th>Ref</th><th>Customer</th><th>Phone</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th></tr>
+            </thead>
+            <tbody id="orders-body"><tr><td colspan="7">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add/Edit product modal -->
+  <div class="modal-form-overlay" id="product-modal">
+    <div class="modal-form-card">
+      <button class="modal-close" id="close-product-modal" type="button">&times;</button>
+      <h2 style="font-family:var(--font-display); font-size:1.3rem; margin:0 0 18px;" id="product-modal-title">Add Product</h2>
+      <div class="error-banner" data-product-error></div>
+      <form id="product-form">
+        <input type="hidden" id="product-id" />
+        <div class="form-row">
+          <label for="p-name">Product name</label>
+          <input type="text" id="p-name" required />
+        </div>
+        <div class="two-col">
+          <div class="form-row">
+            <label for="p-category">Category</label>
+            <select id="p-category" required>
+              <option value="clothes">Clothes</option>
+              <option value="cosmetics">Cosmetics</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="p-subcategory">Subcategory</label>
+            <input type="text" id="p-subcategory" placeholder="e.g. Kurtis, Lips" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="form-row">
+            <label for="p-price">Price (PKR)</label>
+            <input type="number" id="p-price" min="0" required />
+          </div>
+          <div class="form-row">
+            <label for="p-compare">Compare-at price (optional)</label>
+            <input type="number" id="p-compare" min="0" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="form-row">
+            <label for="p-stock">Stock</label>
+            <input type="number" id="p-stock" min="0" value="0" required />
+          </div>
+          <div class="form-row">
+            <label for="p-badge">Badge (optional)</label>
+            <input type="text" id="p-badge" placeholder="New, Bestseller, Trending" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="p-description">Description</label>
+          <textarea id="p-description" rows="3"></textarea>
+        </div>
+        <div class="two-col">
+          <div class="form-row">
+            <label for="p-sizes">Sizes (comma separated)</label>
+            <input type="text" id="p-sizes" placeholder="S, M, L, XL" />
+          </div>
+          <div class="form-row">
+            <label for="p-colors">Colors (comma separated)</label>
+            <input type="text" id="p-colors" placeholder="Pink, Black" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="p-image">Product image</label>
+          <input type="file" id="p-image" accept="image/*" />
+          <div style="font-family:var(--font-mono); font-size:0.72rem; opacity:0.55; margin-top:6px;">Leave empty to keep the current image when editing.</div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top:8px;" id="product-submit-btn">Save Product</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/cart.js"></script>
+  <script>
+    let allProducts = [];
+    let allOrders = [];
+
+    async function requireLogin() {
+      const res = await fetch("/api/auth/me");
+      const data = await res.json();
+      if (!data.loggedIn) {
+        window.location.href = "/admin/login.html";
+        return false;
+      }
+      document.getElementById("welcome-msg").textContent = `Logged in as ${data.username}`;
+      return true;
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/admin/login.html";
+    });
+
+    // ---- Tab switching ----
+    document.querySelectorAll(".admin-nav-link[data-tab]").forEach((link) => {
+      link.addEventListener("click", () => {
+        document.querySelectorAll(".admin-nav-link[data-tab]").forEach((l) => l.classList.remove("active"));
+        link.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        document.querySelector(`[data-panel="${link.dataset.tab}"]`).classList.add("active");
+      });
+    });
+
+    // ---- Data loading ----
+    async function loadProducts() {
+      const res = await fetch("/api/products");
+      const data = await res.json();
+      allProducts = data.products;
+      renderProductsTable();
+      renderOverviewStats();
+    }
+
+    async function loadOrders() {
+      const res = await fetch("/api/orders");
+      if (!res.ok) return;
+      const data = await res.json();
+      allOrders = data.orders;
+      renderOrdersTable();
+      renderRecentOrders();
+      renderOverviewStats();
+    }
+
+    function renderOverviewStats() {
+      document.getElementById("stat-products").textContent = allProducts.length;
+      document.getElementById("stat-orders").textContent = allOrders.length;
+      document.getElementById("stat-pending").textContent = allOrders.filter((o) => o.status === "pending").length;
+      const revenue = allOrders
+        .filter((o) => o.status !== "cancelled")
+        .reduce((sum, o) => sum + o.total, 0);
+      document.getElementById("stat-revenue").textContent = formatPKR(revenue);
+    }
+
+    function renderRecentOrders() {
+      const body = document.getElementById("recent-orders-body");
+      const recent = [...allOrders].slice(0, 6);
+      if (recent.length === 0) {
+        body.innerHTML = `<tr><td colspan="4">No orders yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = recent
+        .map(
+          (o) => `
+        <tr>
+          <td style="font-family:var(--font-mono); font-size:0.78rem;">${o.ref}</td>
+          <td>${o.customer.name}</td>
+          <td>${formatPKR(o.total)}</td>
+          <td>${o.status}</td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    function renderProductsTable() {
+      const body = document.getElementById("products-body");
+      if (allProducts.length === 0) {
+        body.innerHTML = `<tr><td colspan="6">No products yet. Add your first one.</td></tr>`;
+        return;
+      }
+      body.innerHTML = allProducts
+        .map(
+          (p) => `
+        <tr>
+          <td><img src="${p.image}" alt="${p.name}" /></td>
+          <td>${p.name}</td>
+          <td style="text-transform:capitalize;">${p.category}</td>
+          <td>${formatPKR(p.price)}</td>
+          <td>${p.stock}</td>
+          <td>
+            <div class="row-actions">
+              <button data-edit="${p.id}">Edit</button>
+              <button class="danger" data-delete="${p.id}">Delete</button>
+            </div>
+          </td>
+        </tr>`
+        )
+        .join("");
+
+      body.querySelectorAll("[data-edit]").forEach((btn) =>
+        btn.addEventListener("click", () => openProductModal(Number(btn.dataset.edit)))
+      );
+      body.querySelectorAll("[data-delete]").forEach((btn) =>
+        btn.addEventListener("click", () => deleteProduct(Number(btn.dataset.delete)))
+      );
+    }
+
+    function renderOrdersTable() {
+      const body = document.getElementById("orders-body");
+      if (allOrders.length === 0) {
+        body.innerHTML = `<tr><td colspan="7">No orders yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = allOrders
+        .map(
+          (o) => `
+        <tr>
+          <td style="font-family:var(--font-mono); font-size:0.78rem;">${o.ref}</td>
+          <td>${o.customer.name}<br><span style="opacity:0.5; font-size:0.78rem;">${o.customer.address}</span></td>
+          <td>${o.customer.phone}</td>
+          <td>${o.items.reduce((s, i) => s + i.quantity, 0)} item(s)</td>
+          <td>${formatPKR(o.total)}</td>
+          <td style="text-transform:capitalize;">${o.paymentMethod === "cod" ? "Cash on delivery" : "Bank transfer"}</td>
+          <td>
+            <select class="status-select" data-status-select="${o.id}">
+              ${["pending", "confirmed", "shipped", "delivered", "cancelled"]
+                .map((s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${s}</option>`)
+                .join("")}
+            </select>
+          </td>
+        </tr>`
+        )
+        .join("");
+
+      body.querySelectorAll("[data-status-select]").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+          const id = Number(sel.dataset.statusSelect);
+          await fetch(`/api/orders/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status: sel.value }),
+          });
+          loadOrders();
+        });
+      });
+    }
+
+    // ---- Product modal ----
+    const productModal = document.getElementById("product-modal");
+    const productForm = document.getElementById("product-form");
+
+    document.getElementById("add-product-btn").addEventListener("click", () => openProductModal(null));
+    document.getElementById("close-product-modal").addEventListener("click", () => productModal.classList.remove("open"));
+
+    function openProductModal(productId) {
+      document.querySelector("[data-product-error]").classList.remove("show");
+      const product = productId ? allProducts.find((p) => p.id === productId) : null;
+      document.getElementById("product-modal-title").textContent = product ? "Edit Product" : "Add Product";
+      document.getElementById("product-id").value = product ? product.id : "";
+      document.getElementById("p-name").value = product ? product.name : "";
+      document.getElementById("p-category").value = product ? product.category : "clothes";
+      document.getElementById("p-subcategory").value = product ? product.subcategory || "" : "";
+      document.getElementById("p-price").value = product ? product.price : "";
+      document.getElementById("p-compare").value = product ? product.compareAtPrice || "" : "";
+      document.getElementById("p-stock").value = product ? product.stock : 0;
+      document.getElementById("p-badge").value = product ? product.badge || "" : "";
+      document.getElementById("p-description").value = product ? product.description || "" : "";
+      document.getElementById("p-sizes").value = product && product.sizes ? product.sizes.join(", ") : "";
+      document.getElementById("p-colors").value = product && product.colors ? product.colors.join(", ") : "";
+      document.getElementById("p-image").value = "";
+      productModal.classList.add("open");
+    }
+
+    productForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errorEl = document.querySelector("[data-product-error]");
+      errorEl.classList.remove("show");
+
+      const id = document.getElementById("product-id").value;
+      const formData = new FormData();
+      formData.set("name", document.getElementById("p-name").value.trim());
+      formData.set("category", document.getElementById("p-category").value);
+      formData.set("subcategory", document.getElementById("p-subcategory").value.trim());
+      formData.set("price", document.getElementById("p-price").value);
+      formData.set("compareAtPrice", document.getElementById("p-compare").value);
+      formData.set("stock", document.getElementById("p-stock").value);
+      formData.set("badge", document.getElementById("p-badge").value.trim());
+      formData.set("description", document.getElementById("p-description").value.trim());
+      formData.set("sizes", document.getElementById("p-sizes").value.trim());
+      formData.set("colors", document.getElementById("p-colors").value.trim());
+      const fileInput = document.getElementById("p-image");
+      if (fileInput.files[0]) formData.set("image", fileInput.files[0]);
+
+      const submitBtn = document.getElementById("product-submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Saving…";
+
+      try {
+        const url = id ? `/api/products/${id}` : "/api/products";
+        const method = id ? "PUT" : "POST";
+        const res = await fetch(url, { method, body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          errorEl.textContent = data.error || "Couldn't save the product.";
+          errorEl.classList.add("show");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Save Product";
+          return;
+        }
+        productModal.classList.remove("open");
+        await loadProducts();
+      } catch (err) {
+        errorEl.textContent = "Couldn't reach the server. Try again.";
+        errorEl.classList.add("show");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Save Product";
+      }
+    });
+
+    async function deleteProduct(id) {
+      const product = allProducts.find((p) => p.id === id);
+      if (!confirm(`Delete "${product?.name}"? This can't be undone.`)) return;
+      await fetch(`/api/products/${id}`, { method: "DELETE" });
+      await loadProducts();
+    }
+
+    // ---- Init ----
+    (async function init() {
+      const ok = await requireLogin();
+      if (!ok) return;
+      await Promise.all([loadProducts(), loadOrders()]);
+    })();
+  </script>
+</body>
+</html>

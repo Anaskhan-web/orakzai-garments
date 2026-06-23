@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Your Order — Orakzai Garments</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <div data-slot-header data-active="track"></div>
+
+  <main>
+    <div class="page-header">
+      <div class="wrap">
+        <div class="breadcrumb">Home / Track Order</div>
+        <h1>Track Your Order</h1>
+        <p>Enter the order reference you received at checkout (e.g. OG-LX3K9P-AB12).</p>
+      </div>
+    </div>
+
+    <section class="section">
+      <div class="wrap" style="max-width:560px;">
+        <div class="form-card">
+          <form id="track-form">
+            <div class="form-row">
+              <label for="ref">Order reference</label>
+              <input type="text" id="ref" name="ref" placeholder="OG-XXXXXXX-XXXX" required style="text-transform:uppercase;" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Track Order</button>
+          </form>
+          <div class="error-banner" data-error></div>
+        </div>
+
+        <div data-result style="margin-top:28px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <div data-slot-drawer></div>
+  <div data-slot-footer></div>
+
+  <script src="/js/cart.js"></script>
+  <script src="/js/partials.js"></script>
+  <script>
+    const statusSteps = ["pending", "confirmed", "shipped", "delivered"];
+    const statusLabels = {
+      pending: "Order received",
+      confirmed: "Confirmed",
+      shipped: "On the way",
+      delivered: "Delivered",
+      cancelled: "Cancelled",
+    };
+
+    function showError(msg) {
+      const el = document.querySelector("[data-error]");
+      el.textContent = msg;
+      el.classList.add("show");
+      document.querySelector("[data-result]").innerHTML = "";
+    }
+    function hideError() {
+      document.querySelector("[data-error]").classList.remove("show");
+    }
+
+    document.getElementById("track-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideError();
+      const ref = document.getElementById("ref").value.trim().toUpperCase();
+      if (!ref) return;
+
+      try {
+        const res = await fetch(`/api/orders/track/${encodeURIComponent(ref)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          showError(data.error || "We couldn't find that order.");
+          return;
+        }
+        renderOrder(data.order);
+      } catch (err) {
+        showError("We couldn't reach the server. Try again in a moment.");
+      }
+    });
+
+    function renderOrder(order) {
+      const result = document.querySelector("[data-result]");
+
+      if (order.status === "cancelled") {
+        result.innerHTML = `
+          <div class="summary-card">
+            <div class="confirmation-ref" style="background:#ffe3e3; border-color:#c0392b;">${order.ref}</div>
+            <p style="margin-top:12px;">This order was cancelled. If that doesn't seem right, please reach out to us directly.</p>
+          </div>`;
+        return;
+      }
+
+      const currentIdx = statusSteps.indexOf(order.status);
+      const stepsHtml = statusSteps
+        .map((step, i) => {
+          const done = i <= currentIdx;
+          return `
+            <div style="display:flex; align-items:center; gap:10px; ${i < statusSteps.length - 1 ? "margin-bottom:10px;" : ""}">
+              <div style="width:22px; height:22px; border-radius:50%; border:2px solid var(--ink); display:flex; align-items:center; justify-content:center; background:${done ? "var(--ink)" : "transparent"}; color:${done ? "var(--cream)" : "var(--ink)"}; font-size:0.7rem; flex-shrink:0;">${done ? "✓" : i + 1}</div>
+              <span style="font-weight:${done ? "700" : "500"}; opacity:${done ? "1" : "0.5"};">${statusLabels[step]}</span>
+            </div>`;
+        })
+        .join("");
+
+      const itemsHtml = order.items
+        .map(
+          (it) => `
+        <div class="summary-line">
+          <span>${it.name} ${it.size ? `(${it.size})` : ""} &times; ${it.quantity}</span>
+          <span>${formatPKR(it.lineTotal)}</span>
+        </div>`
+        )
+        .join("");
+
+      result.innerHTML = `
+        <div class="summary-card" style="margin-bottom:18px;">
+          <div class="confirmation-ref">${order.ref}</div>
+          ${stepsHtml}
+        </div>
+        <div class="summary-card">
+          <h3 style="font-family:var(--font-display); font-size:1rem; margin:0 0 14px;">Order Details</h3>
+          ${itemsHtml}
+          <div class="summary-total">
+            <span>Total</span>
+            <span>${formatPKR(order.total)}</span>
+          </div>
+          <p style="font-family:var(--font-mono); font-size:0.78rem; opacity:0.6; margin-top:14px;">
+            Delivering to: ${order.customer.address}, ${order.customer.city}
+          </p>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

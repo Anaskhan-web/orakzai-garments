@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Product — Orakzai Garments</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+  <div data-slot-header data-active="shop"></div>
+
+  <main>
+    <section class="section">
+      <div class="wrap" data-product-root>
+        <div class="empty-state">Loading product…</div>
+      </div>
+    </section>
+
+    <section class="section section-tight" style="padding-top:0;">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="tag eyebrow-tag">YOU MIGHT ALSO LIKE</span>
+            <h2>More to explore</h2>
+          </div>
+        </div>
+        <div class="product-grid" data-related></div>
+      </div>
+    </section>
+  </main>
+
+  <div data-slot-drawer></div>
+  <div data-slot-footer></div>
+
+  <script src="/js/cart.js"></script>
+  <script src="/js/partials.js"></script>
+  <script>
+    function getQueryParam(name) {
+      return new URLSearchParams(window.location.search).get(name);
+    }
+
+    let selectedSize = null;
+    let selectedColor = null;
+    let currentProduct = null;
+
+    function renderProductCard(p) {
+      const compare = p.compareAtPrice ? `<span class="price-compare">${formatPKR(p.compareAtPrice)}</span>` : "";
+      const badge = p.badge ? `<span class="product-badge">${p.badge}</span>` : "";
+      return `
+        <div class="product-card">
+          <a href="/product.html?id=${p.id}" class="product-media" style="position:relative; display:block;">
+            ${badge}
+            <img src="${p.image}" alt="${p.name}" loading="lazy" />
+          </a>
+          <div class="product-info">
+            <span class="product-sub">${p.subcategory || p.category}</span>
+            <a href="/product.html?id=${p.id}" class="product-name">${p.name}</a>
+            <div class="product-price-row">
+              <span class="price">${formatPKR(p.price)}</span>
+              ${compare}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    async function loadProduct() {
+      const id = getQueryParam("id");
+      const root = document.querySelector("[data-product-root]");
+      if (!id) {
+        root.innerHTML = `<div class="empty-state">No product selected. <a href="/shop.html?category=all">Browse the shop →</a></div>`;
+        return;
+      }
+      try {
+        const res = await fetch(`/api/products/${id}`);
+        if (!res.ok) throw new Error("not found");
+        const { product } = await res.json();
+        currentProduct = product;
+        document.title = `${product.name} — Orakzai Garments`;
+        renderProduct(product);
+        loadRelated(product);
+      } catch (err) {
+        root.innerHTML = `<div class="empty-state">We couldn't find that product. <a href="/shop.html?category=all">Browse the shop →</a></div>`;
+      }
+    }
+
+    function renderProduct(p) {
+      const root = document.querySelector("[data-product-root]");
+      const compare = p.compareAtPrice
+        ? `<span class="price-compare" style="font-size:1rem;">${formatPKR(p.compareAtPrice)}</span>`
+        : "";
+      const sizesHtml =
+        p.sizes && p.sizes.length
+          ? `<div class="option-group" style="margin-top:18px;">
+               <label>Size</label>
+               <div class="option-pills" data-size-pills>
+                 ${p.sizes.map((s) => `<button type="button" class="option-pill" data-size="${s}">${s}</button>`).join("")}
+               </div>
+             </div>`
+          : "";
+      const colorsHtml =
+        p.colors && p.colors.length
+          ? `<div class="option-group" style="margin-top:16px;">
+               <label>Color</label>
+               <div class="option-pills" data-color-pills>
+                 ${p.colors.map((c) => `<button type="button" class="option-pill" data-color="${c}">${c}</button>`).join("")}
+               </div>
+             </div>`
+          : "";
+      const stockNote =
+        p.stock <= 0
+          ? `<div class="stock-low" style="margin-top:14px;">Out of stock</div>`
+          : p.stock <= 5
+          ? `<div class="stock-low" style="margin-top:14px;">Only ${p.stock} left in stock</div>`
+          : "";
+
+      root.innerHTML = `
+        <div class="split" style="align-items:flex-start;">
+          <div class="modal-media" style="border-radius:20px; border:2px solid var(--ink); overflow:hidden;">
+            <img src="${p.image}" alt="${p.name}" style="width:100%; aspect-ratio:1/1; object-fit:cover;" />
+          </div>
+          <div>
+            <span class="product-sub">${p.subcategory || p.category}</span>
+            <h1 style="font-family:var(--font-display); font-size:clamp(1.6rem,3vw,2.2rem); margin:8px 0 12px;">${p.name}</h1>
+            <div class="modal-price-row">
+              <span class="price" style="font-size:1.4rem;">${formatPKR(p.price)}</span>
+              ${compare}
+            </div>
+            <p style="margin-top:18px; opacity:0.85; max-width:480px;">${p.description || ""}</p>
+            ${sizesHtml}
+            ${colorsHtml}
+            ${stockNote}
+            <div class="modal-actions" style="margin-top:28px;">
+              <button class="btn btn-primary" data-add-to-cart ${p.stock <= 0 ? "disabled" : ""}>
+                ${p.stock <= 0 ? "Out of stock" : "Add to Bag"}
+              </button>
+              <a href="/shop.html?category=${p.category}" class="btn btn-dark-outline">Keep Browsing</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      root.querySelectorAll("[data-size]").forEach((btn) =>
+        btn.addEventListener("click", () => {
+          selectedSize = btn.dataset.size;
+          root.querySelectorAll("[data-size]").forEach((b) => b.classList.toggle("selected", b === btn));
+        })
+      );
+      root.querySelectorAll("[data-color]").forEach((btn) =>
+        btn.addEventListener("click", () => {
+          selectedColor = btn.dataset.color;
+          root.querySelectorAll("[data-color]").forEach((b) => b.classList.toggle("selected", b === btn));
+        })
+      );
+
+      // default-select first size/color so checkout always has a value if options exist
+      if (p.sizes && p.sizes.length) {
+        selectedSize = p.sizes[0];
+        root.querySelector("[data-size]")?.classList.add("selected");
+      }
+      if (p.colors && p.colors.length) {
+        selectedColor = p.colors[0];
+        root.querySelector("[data-color]")?.classList.add("selected");
+      }
+
+      root.querySelector("[data-add-to-cart]")?.addEventListener("click", () => {
+        addToCart(currentProduct, 1, selectedSize, selectedColor);
+      });
+    }
+
+    async function loadRelated(product) {
+      const grid = document.querySelector("[data-related]");
+      try {
+        const res = await fetch(`/api/products?category=${product.category}`);
+        const { products } = await res.json();
+        const related = products.filter((p) => p.id !== product.id).slice(0, 4);
+        grid.innerHTML = related.length
+          ? related.map(renderProductCard).join("")
+          : `<div class="empty-state">No related products yet.</div>`;
+      } catch {
+        grid.innerHTML = "";
+      }
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>
